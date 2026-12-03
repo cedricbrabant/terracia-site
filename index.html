@@ -1,12 +1,131 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Terracia. Bientôt.">
+<meta property="og:title" content="Terracia">
+<meta property="og:description" content="Bientôt.">
+<meta name="theme-color" content="#1a1917">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -6 100 100'%3E%3Crect width='100' height='18' fill='%232E2C2A'/%3E%3Cpolygon points='32.2,27.3 49.9,27.3 70.1,86.4 52.2,86.4' fill='%23B39463'/%3E%3C/svg%3E">
 <title>Terracia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500&family=Jost:wght@300&display=swap" rel="stylesheet">
 <style>
-  html, body { height: 100%; margin: 0; background: #1a1917; }
+/* VOICE occasion, hushed suspense: nothing is said
+   IDEA a terrace at night: a light crosses the sky, the awning bar casts its shadow, and the shadow comes to rest as the logo
+   PICTURE the full screen is the scene; the visitor's pointer becomes the sun and moves the shadow
+   COLOUR anthracite night, warm white bar, brass shadow, a faint warm glow for the sun
+   TYPE Cormorant Garamond 500 wordmark, Jost 300 for the single word
+   LAYOUT one screen, symbol centred slightly above middle, wordmark below; same on phone */
+html,body{height:100%}
+body{margin:0;background:#1a1917;color:#f1ece4;overflow:hidden;cursor:crosshair;font-family:Jost,"Helvetica Neue",Arial,sans-serif}
+:root,:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+#s{position:fixed;inset:0;width:100%;height:100%;display:block}
+.mark{position:fixed;left:0;right:0;text-align:center;pointer-events:none;padding-inline:16px}
+h1{margin:0;font:500 clamp(22px,3.2vw,40px)/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.46em;margin-right:-.46em;white-space:nowrap}
+h1 span{display:inline-block;opacity:0;transform:translateY(.25em);transition:opacity 1.4s ease,transform 1.4s ease}
+h1 span.on{opacity:1;transform:none}
+.soon{margin:clamp(22px,3vw,34px) 0 0;font-weight:300;font-size:13px;letter-spacing:.3em;margin-right:-.3em;color:#b39463;opacity:0;transition:opacity 2.4s ease}
+.soon.on{opacity:1}
 </style>
 </head>
-<body></body>
+<body>
+
+
+<svg id="s" aria-hidden="true">
+  <defs>
+    <radialGradient id="sun"><stop offset="0" stop-color="#e9cf9c" stop-opacity=".22"/><stop offset=".35" stop-color="#b39463" stop-opacity=".07"/><stop offset="1" stop-color="#b39463" stop-opacity="0"/></radialGradient>
+    <linearGradient id="sh" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#c9a873"/><stop offset="1" stop-color="#b39463"/></linearGradient>
+  </defs>
+  <circle id="glow" r="10" fill="url(#sun)" opacity="0"/>
+  <line id="seam" stroke="#b39463" stroke-width="1" opacity="0"/>
+  <rect id="bar" fill="#f1ece4"/>
+  <polygon id="shadow" fill="url(#sh)" opacity="0"/>
+</svg>
+
+<div class="mark" id="mark">
+  <h1 aria-label="Terracia"><span>T</span><span>E</span><span>R</span><span>R</span><span>A</span><span>C</span><span>I</span><span>A</span></h1>
+  <p class="soon" id="soon">BIENTÔT</p>
+</div>
+
+<script>
+{
+  const $ = id => document.getElementById(id);
+  const svg = $("s"), bar = $("bar"), sh = $("shadow"), glow = $("glow"), seam = $("seam"), mark = $("mark");
+  const letters = [...document.querySelectorAll("h1 span")];
+  const LOGO = 20 / 59.1;                       // slant of the shadow in the validated logo
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  let W = 0, H = 0, bw = 0, x0 = 0, y0 = 0;
+  let k = -0.9, target = LOGO, sunX = 0, sunY = 0, pointer = null, lastMove = 0;
+  const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const t0 = performance.now();
+
+  function size() {
+    W = innerWidth; H = innerHeight;
+    svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+    bw = Math.min(W * (W < 600 ? .56 : .34), H * .42, 520);
+    x0 = (W - bw) / 2;
+    y0 = H * .44 - bw * .6;
+    mark.style.top = (y0 + bw * .864 + clamp(H * .07, 36, 72)) + "px";
+    glow.setAttribute("r", Math.max(W, H) * .7);
+  }
+
+  function draw(deploy, shadowOp) {
+    const u = bw / 100;
+    bar.setAttribute("x", x0); bar.setAttribute("y", y0);
+    bar.setAttribute("width", bw * deploy); bar.setAttribute("height", 18 * u);
+    seam.setAttribute("x1", 0); seam.setAttribute("x2", W);
+    seam.setAttribute("y1", y0 + 86.4 * u); seam.setAttribute("y2", y0 + 86.4 * u);
+    const ty = y0 + 27.3 * u, by = y0 + 86.4 * u, dx = k * 59.1 * u;
+    const a = x0 + 32.2 * u, b = x0 + 49.9 * u;
+    sh.setAttribute("points", `${a},${ty} ${b},${ty} ${b + dx},${by} ${a + dx},${by}`);
+    sh.setAttribute("opacity", shadowOp);
+    glow.setAttribute("cx", sunX); glow.setAttribute("cy", sunY);
+  }
+
+  // sun position for a given slant: the light sits opposite the shadow
+  function sunFor(slant) {
+    const p = clamp(.5 - slant / 2.2, 0, 1);
+    return [W * p, H * (.12 + .5 * (2 * p - 1) ** 2)];
+  }
+
+  function reveal(t) {
+    letters.forEach((l, i) => l.classList.toggle("on", t > 7400 + i * 170));
+    $("soon").classList.toggle("on", t > 9600);
+  }
+
+  function frame(now) {
+    const t = still ? 1e5 : now - t0;
+    // 0–1.2 s darkness, a seam of light; 1.2–2.8 s the bar deploys; 2.6–7.2 s the light crosses and the shadow swings into the logo
+    seam.setAttribute("opacity", clamp((t - 400) / 900, 0, 1) * .35 * (1 - clamp((t - 6800) / 1400, 0, 1)));
+    const deploy = ease(clamp((t - 1200) / 1600, 0, 1));
+    const cross = ease(clamp((t - 2600) / 4600, 0, 1));
+    let op = clamp((t - 2600) / 1400, 0, 1);
+    if (t < 7200) {
+      k = -0.9 + (LOGO + 0.9) * cross;
+    } else {
+      const idle = now - lastMove > 2600 || !pointer;
+      target = idle ? LOGO : clamp((.5 - pointer.x / W) * 2.2, -1.1, 1.1);
+      k += (target - k) * .06;
+    }
+    [sunX, sunY] = sunFor(k);
+    glow.setAttribute("opacity", clamp((t - 2200) / 1600, 0, 1));
+    draw(deploy, op);
+    reveal(t);
+    if (!still) requestAnimationFrame(frame);
+  }
+
+  const move = e => { const p = e.touches ? e.touches[0] : e; pointer = { x: p.clientX, y: p.clientY }; lastMove = performance.now(); };
+  addEventListener("pointermove", move);
+  addEventListener("touchmove", move, { passive: true });
+  addEventListener("resize", () => { size(); if (still) frame(performance.now()); });
+  size();
+  requestAnimationFrame(frame);
+}
+</script>
+
+</body>
 </html>
